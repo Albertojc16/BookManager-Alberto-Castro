@@ -11,44 +11,68 @@ final class Tienda
     public function getAll(): array
     {
         $stmt = $this->db->prepare(
-            'SELECT id_tienda, nombre_tienda FROM tiendas ORDER BY id_tienda'
+            'SELECT * FROM tiendas ORDER BY id_tienda'
         );
+
         $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function create(string $nombre): void
+    public function getById(string $id): ?array
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO tiendas (nombre_tienda) VALUES (:nombre)'
+            'SELECT * FROM tiendas WHERE id_tienda = :id'
         );
-        $stmt->execute(['nombre' => $nombre]);
+
+        $stmt->execute(['id' => $id]);
+
+        $tienda = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $tienda === false ? null : $tienda;
     }
-    public function getById(int $id): ?array
-{
-    $stmt = $this->db->prepare(
-        'SELECT id_tienda, nombre_tienda FROM tiendas WHERE id_tienda = :id'
-    );
-    $stmt->execute(['id' => $id]);
 
-    $tienda = $stmt->fetch(PDO::FETCH_ASSOC);
+    public function create(array $datos): void
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO tiendas (
+                id_tienda, nombre_tienda, direcc_tienda,
+                ciudad, estado, pais, cod_postal, terminos
+            ) VALUES (
+                :id_tienda, :nombre_tienda, :direcc_tienda,
+                :ciudad, :estado, :pais, :cod_postal, :terminos
+            )'
+        );
 
-    return $tienda === false ? null : $tienda;
-}
+        $stmt->execute($datos);
+    }
 
-public function update(int $id, string $nombre): void
-{
-    $stmt = $this->db->prepare(
-        'UPDATE tiendas SET nombre_tienda = :nombre WHERE id_tienda = :id'
-    );
-    $stmt->execute(['nombre' => $nombre, 'id' => $id]);
-}
-public function delete(int $id): void
-{
-    $stmt = $this->db->prepare(
-        'DELETE FROM tiendas WHERE id_tienda = :id'
-    );
-    $stmt->execute(['id' => $id]);
-}
+    public function update(string $id, array $datos): void
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE tiendas SET
+                nombre_tienda = :nombre_tienda,
+                direcc_tienda = :direcc_tienda,
+                ciudad = :ciudad,
+                estado = :estado,
+                pais = :pais,
+                cod_postal = :cod_postal,
+                terminos = :terminos
+            WHERE id_tienda = :id'
+        );
+
+        unset($datos['id_tienda']);
+        $datos['id'] = $id;
+
+        $stmt->execute($datos);
+    }
+
+    public function delete(string $id): void
+    {
+        $stmt = $this->db->prepare(
+            'DELETE FROM tiendas WHERE id_tienda = :id'
+        );
+
+        $stmt->execute(['id' => $id]);
+    }
 }

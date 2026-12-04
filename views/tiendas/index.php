@@ -19,31 +19,70 @@ $rutaBase = '../../';
 require __DIR__ . '/../../includes/header.php';
 ?>
 
-<h1>Tiendas</h1>
-<a href="crear.php" class="btn btn-primary mb-3">Nueva tienda</a>
+<h1>Gestión de tiendas</h1>
+
+<p class="text-secondary">
+    Administra las tiendas y puntos de distribución.
+</p>
+
+<a href="crear.php" class="btn btn-nuevo mb-3">
+    + Nueva tienda
+</a>
 
 <div class="table-responsive">
-    <table class="table table-striped">
-        <thead>
+    <table class="table table-striped table-hover align-middle">
+        <thead class="table-dark">
             <tr>
-                <th scope="col">ID</th>
-                <th scope="col">Nombre</th>
-                <th scope="col">Acciones</th>
+                <th>Código</th>
+                <th>Nombre</th>
+                <th>Dirección</th>
+                <th>Ciudad</th>
+                <th>Estado</th>
+                <th>País</th>
+                <th>Código postal</th>
+                <th>Términos</th>
+                <th>Acciones</th>
             </tr>
         </thead>
+
         <tbody>
             <?php foreach ($tiendas as $tienda): ?>
-                <td>
-    <a class="btn btn-sm btn-outline-primary"
-       href="editar.php?id=<?= (int) $tienda['id_tienda'] ?>">Editar</a>
-</td>
-<a class="btn btn-sm btn-outline-danger"
-   href="eliminar.php?id=<?= (int) $tienda['id_tienda'] ?>">Eliminar</a>
                 <tr>
-                    <td><?= (int) $tienda['id_tienda'] ?></td>
-                    <td><?= htmlspecialchars($tienda['nombre_tienda'], ENT_QUOTES, 'UTF-8') ?></td>
+                    <td>
+                        <span class="codigo-registro">
+                            <?= htmlspecialchars($tienda['id_tienda']) ?>
+                        </span>
+                    </td>
+
+                    <td><?= htmlspecialchars($tienda['nombre_tienda']) ?></td>
+                    <td><?= htmlspecialchars($tienda['direcc_tienda']) ?></td>
+                    <td><?= htmlspecialchars($tienda['ciudad']) ?></td>
+                    <td><?= htmlspecialchars($tienda['estado']) ?></td>
+                    <td><?= htmlspecialchars($tienda['pais']) ?></td>
+                    <td><?= htmlspecialchars($tienda['cod_postal']) ?></td>
+                    <td><?= htmlspecialchars($tienda['terminos']) ?></td>
+
+                    <td class="text-nowrap">
+                        <a class="btn btn-sm btn-outline-primary btn-editar"
+                           href="editar.php?id=<?= rawurlencode($tienda['id_tienda']) ?>">
+                            Editar
+                        </a>
+
+                        <a class="btn btn-sm btn-outline-danger btn-eliminar"
+                           href="eliminar.php?id=<?= rawurlencode($tienda['id_tienda']) ?>">
+                            Eliminar
+                        </a>
+                    </td>
                 </tr>
             <?php endforeach; ?>
+
+            <?php if (empty($tiendas)): ?>
+                <tr>
+                    <td colspan="9" class="text-center text-muted">
+                        No hay tiendas registradas.
+                    </td>
+                </tr>
+            <?php endif; ?>
         </tbody>
     </table>
 </div>

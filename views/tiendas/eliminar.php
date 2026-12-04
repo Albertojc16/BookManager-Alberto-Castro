@@ -5,13 +5,11 @@ session_start();
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../models/Tienda.php';
 
-$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, [
-    'options' => ['min_range' => 1],
-]);
+$id = $_GET['id'] ?? '';
 
-if (!$id) {
+if (!is_string($id) || !preg_match('/\A[A-Za-z0-9]{1,4}\z/', $id)) {
     http_response_code(400);
-    exit('El ID de la tienda no es válido.');
+    exit('El código de la tienda no es válido.');
 }
 
 $config = require __DIR__ . '/../../config/local.php';
@@ -31,19 +29,47 @@ if ($tienda === null) {
     exit('La tienda no existe.');
 }
 
-$_SESSION['token_eliminar'] ??= bin2hex(random_bytes(32));
+$_SESSION['token_eliminar_tienda'] ??= bin2hex(random_bytes(32));
+
+$token = $_SESSION['token_eliminar_tienda'];
+$error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $token = $_POST['token'] ?? '';
 
-    if (!is_string($token) || !hash_equals($_SESSION['token_eliminar'], $token)) {
+    $tokenRecibido = $_POST['token'] ?? '';
+
+    if (!is_string($tokenRecibido) || !hash_equals($token, $tokenRecibido)) {
         http_response_code(403);
-        exit('Confirmación inválida. Vuelve al listado e inténtalo otra vez.');
+        exit('Confirmación inválida.');
     }
 
-    $tiendaModel->delete($id);
-    header('Location: index.php', true, 303);
-    exit;
+    $db = $database->connect();
+
+    $stmt = $db->prepare(
+        'SELECT
+            (SELECT COUNT(*) FROM ventas WHERE id_tienda = :venta)
+            + (SELECT COUNT(*) FROM detalle_venta WHERE id_tienda = :detalle)
+            + (SELECT COUNT(*) FROM descuento WHERE id_tienda = :descuento)'
+    );
+
+    $stmt->execute([
+        'venta' => $id,
+        'detalle' => $id,
+        'descuento' => $id
+    ]);
+
+    if ((int) $stmt->fetchColumn() > 0) {
+        $error = 'Esta tienda tiene registros relacionados y no puede eliminarse.';
+    } else {
+        try {
+            $tiendaModel->delete($id);
+
+            header('Location: index.php', true, 303);
+            exit;
+        } catch (PDOException $e) {
+            $error = 'No se pudo eliminar la tienda.';
+        }
+    }
 }
 
 $rutaBase = '../../';
@@ -52,15 +78,45 @@ require __DIR__ . '/../../includes/header.php';
 
 <h1>Eliminar tienda</h1>
 
-<p>
-    ¿Quieres eliminar
-    <strong><?= htmlspecialchars($tienda['nombre_tienda'], ENT_QUOTES, 'UTF-8') ?></strong>?
-</p>
+<?php if ($error !== ''): ?>
+    <div class="alert alert-danger">
+        <?= htmlspecialchars($error) ?>
+    </div>
+<?php endif; ?>
 
-<form method="post" action="eliminar.php?id=<?= $id ?>">
-    <input type="hidden" name="token" value="<?= $_SESSION['token_eliminar'] ?>">
-    <button type="submit" class="btn btn-danger">Confirmar eliminación</button>
-    <a href="index.php" class="btn btn-outline-secondary">Cancelar</a>
-</form>
+<div class="card shadow-sm border-danger">
+    <div class="card-body">
+
+        <h5 class="text-danger">Confirmar eliminación</h5>
+
+        <p>¿Estás seguro de que deseas eliminar esta tienda?</p>
+
+        <p>
+            <strong>Código:</strong>
+            <?= htmlspecialchars($tienda['id_tienda']) ?>
+        </p>
+
+        <p>
+            <strong>Nombre:</strong>
+            <?= htmlspecialchars($tienda['nombre_tienda']) ?>
+        </p>
+
+        <form method="post" action="eliminar.php?id=<?= rawurlencode($id) ?>">
+
+            <input type="hidden" name="token"
+                   value="<?= htmlspecialchars($token) ?>">
+
+            <button type="submit" class="btn btn-danger">
+                Confirmar eliminación
+            </button>
+
+            <a href="index.php" class="btn btn-outline-secondary">
+                Cancelar
+            </a>
+
+        </form>
+
+    </div>
+</div>
 
 <?php require __DIR__ . '/../../includes/footer.php'; ?>
